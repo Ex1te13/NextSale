@@ -162,7 +162,7 @@ test('TC-09 / FR-09: booking создаётся один раз, изменен�
   assert.equal(s.events.filter(e => e.type === 'booking_created').length, 1);
 });
 
-test('TC-10 / FR-10: Completed с €240 увеличивает выручку один раз', () => {
+test('TC-10 / FR-10: Completed с 240 ₽ увеличивает выручку один раз', () => {
   const s = load();
   const opp = oppOf(s, 'C002', 'brakes');
   contact(s, opp);
@@ -232,11 +232,11 @@ test('TC-16 / NFR-04: G-1…G-4 по эталонному сценарию, со
   const c = oppOf(s, 'C006', 'ac');
   contact(s, a); contact(s, b); N.reject(s, c.id);
   N.book(s, a.id, '2026-10-20', '11:00', TODAY);
-  N.complete(s, a.id, 298);
+  N.complete(s, a.id, 15000);
 
   const m = N.computeMetrics(s);
-  assert.equal(m.revenue, 298);
-  assert.equal(m.g1, 298 / 149);       // 2×
+  assert.equal(m.revenue, 15000);
+  assert.equal(m.g1, 15000 / 7500);       // 2×
   assert.equal(m.g2, 2 / 3);          // 2 approved из 3 решений
   assert.equal(m.g3, 1 / 2);          // 1 запись из 2 контактов
   assert.equal(m.g4, 0);
@@ -255,4 +255,16 @@ test('TC-17 / NFR-05: 5000 строк → очередь готова < 60 с', 
   N.getQueue(s, TODAY);
   assert.ok(Date.now() - t0 < 60000);
   assert.ok(s.opportunities.length >= 5000);
+});
+
+test('Импорт выгрузки с русскими заголовками и точкой с запятой', () => {
+  const s = N.createState();
+  const csv = 'Код клиента;Клиент;Телефон;Госномер;Автомобиль;Пробег;Дата;Работа;Рекомендации;Сумма;Не писать\n'
+    + 'К-1;Иван Петров;+7 900 000-00-00;А123ВС77;Lada Vesta;84 200;05.10.2025;Замена масла;;6 500,50;да\n';
+  const r = N.importCSV(s, csv, '1c.csv', TODAY);
+  assert.equal(r.imported, 1);
+  assert.equal(s.services[0].amount, 6500.5);
+  assert.equal(s.services[0].serviceDate, '2025-10-05');
+  assert.equal(s.vehicles['А123ВС77'].mileage, 84200);
+  assert.equal(s.customers['К-1'].optOut, true);
 });
